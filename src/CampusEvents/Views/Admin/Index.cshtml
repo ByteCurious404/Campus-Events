@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "Administration";
+}
+
+<h1>Administration</h1>
+<div class="management-list">
+    <article class="management-card">
+        <h2>Event oversight</h2>
+        <p>Review all events and cancel eligible published events.</p>
+        <a class="button-primary" asp-controller="Admin" asp-action="Events">Manage events</a>
+    </article>
+    <article class="management-card">
+        <h2>Organizer access</h2>
+        <p>Grant or remove Organizer access for existing accounts.</p>
+        <a class="button-secondary" asp-controller="AdminUsers" asp-action="Index">Manage users</a>
+    </article>
+    <article class="management-card">
+        <h2>Event categories</h2>
+        <p>Create, rename, and remove unused categories.</p>
+        <a class="button-secondary" asp-controller="AdminCategories" asp-action="Index">Manage categories</a>
+    </article>
+</div>

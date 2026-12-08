@@ -1,0 +1,34 @@
+@model IReadOnlyList<Category>
+@{
+    ViewData["Title"] = "Event categories";
+}
+
+<h1>Event categories</h1>
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <p class="status-message" role="status">@statusMessage</p>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <p class="error-message" role="alert">@errorMessage</p>
+}
+<p><a class="button-primary" asp-action="Create">Create category</a></p>
+@if (Model.Count == 0)
+{
+    <p>No categories have been created.</p>
+}
+else
+{
+    <div class="management-list">
+        @foreach (var category in Model)
+        {
+            <article class="management-card">
+                <h2>@category.Name</h2>
+                <div class="event-actions">
+                    <a class="button-secondary" asp-action="Edit" asp-route-id="@category.Id">Edit</a>
+                    <a class="button-danger" asp-action="Delete" asp-route-id="@category.Id">Delete</a>
+                </div>
+            </article>
+        }
+    </div>
+}

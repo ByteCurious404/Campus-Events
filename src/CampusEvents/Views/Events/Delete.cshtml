@@ -1,0 +1,11 @@
+@model Event
+@{
+    ViewData["Title"] = "Delete draft event";
+}
+
+<h1>Delete draft event</h1>
+<p>Delete <strong>@Model.Title</strong> permanently? This action is available only for a Draft with no current registrations.</p>
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="form-actions">
+    <button class="button-danger" type="submit">Delete draft</button>
+    <a class="button-secondary" asp-action="Manage">Keep event</a>
+</form>

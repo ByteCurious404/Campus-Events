@@ -1,0 +1,37 @@
+@model AdminUserViewModel
+@{
+    ViewData["Title"] = "Organizer access";
+}
+
+<h1>Organizer access</h1>
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <p class="status-message" role="status">@statusMessage</p>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <p class="error-message" role="alert">@errorMessage</p>
+}
+<div class="management-list">
+    @foreach (var user in Model.Users)
+    {
+        <article class="management-card">
+            <h2>@user.DisplayName</h2>
+            <p>@user.Email</p>
+            <p>Organizer access: @(user.IsOrganizer ? "Granted" : "Not granted")</p>
+            <form asp-action="SetOrganizer" method="post" class="form-actions">
+                <input type="hidden" name="id" value="@user.Id" />
+                @if (user.IsOrganizer)
+                {
+                    <input type="hidden" name="enabled" value="false" />
+                    <button class="button-danger" type="submit">Remove Organizer access</button>
+                }
+                else
+                {
+                    <input type="hidden" name="enabled" value="true" />
+                    <button class="button-primary" type="submit">Grant Organizer access</button>
+                }
+            </form>
+        </article>
+    }
+</div>

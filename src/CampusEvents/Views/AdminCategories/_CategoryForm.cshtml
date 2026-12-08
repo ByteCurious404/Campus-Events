@@ -1,0 +1,18 @@
+@model CategoryInputModel
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+}
+
+<form asp-action="@action" asp-route-id="@Model.Id" method="post" class="form-card">
+    <div asp-validation-summary="ModelOnly" class="error-message" role="alert"></div>
+    <input asp-for="Id" type="hidden" />
+    <div class="form-field">
+        <label asp-for="Name"></label>
+        <input asp-for="Name" />
+        <span asp-validation-for="Name" class="field-error"></span>
+    </div>
+    <div class="form-actions">
+        <button class="button-primary" type="submit">Save category</button>
+        <a class="button-secondary" asp-action="Index">Cancel</a>
+    </div>
+</form>

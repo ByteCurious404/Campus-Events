@@ -1,0 +1,59 @@
+name: CEMS CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cems-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore CampusEvents.slnx
+      - name: Dependency audit
+        run: dotnet package list --project src/CampusEvents --vulnerable --include-transitive
+      - name: Test
+        run: dotnet test tests/CampusEvents.Tests/CampusEvents.Tests.csproj --configuration Release --no-restore
+      - name: Build
+        run: dotnet build CampusEvents.slnx --configuration Release --no-restore
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: netlify-app/package-lock.json
+      - name: Install Netlify app dependencies
+        working-directory: netlify-app
+        run: npm ci
+      - name: Test Netlify app
+        working-directory: netlify-app
+        run: npm test
+      - name: Audit Netlify app dependencies
+        working-directory: netlify-app
+        run: npm audit
+      - name: Build Netlify app
+        working-directory: netlify-app
+        run: npm run build
+      - name: Publish Release artifact
+        run: dotnet publish src/CampusEvents/CampusEvents.csproj --configuration Release --no-build --output "${{ runner.temp }}/CampusEvents-Release"
+      - name: Package Release artifact
+        shell: pwsh
+        run: Compress-Archive -Path "${{ runner.temp }}/CampusEvents-Release/*" -DestinationPath "${{ runner.temp }}/CampusEvents-Release.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CampusEvents-Release
+          path: ${{ runner.temp }}/CampusEvents-Release.zip
+          if-no-files-found: error
+          retention-days: 14

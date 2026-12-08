@@ -1,0 +1,46 @@
+@model EventDetailsViewModel
+@using CampusEvents.Models
+@{
+    ViewData["Title"] = Model.Event.Title;
+    var eventItem = Model.Event;
+}
+
+<article class="detail-card">
+    @if (eventItem.Status == EventStatus.Cancelled)
+    {
+        <p class="status-cancelled" role="status">This event has been cancelled.</p>
+    }
+    <p class="eyebrow">@eventItem.Category.Name</p>
+    <h1>@eventItem.Title</h1>
+    <p class="event-description">@eventItem.Description</p>
+    <dl class="event-meta">
+        <div><dt>Location</dt><dd>@eventItem.Location</dd></div>
+        <div><dt>Starts</dt><dd><time datetime="@eventItem.StartDateTime.ToString("yyyy-MM-ddTHH:mm:ss")">@eventItem.StartDateTime.ToString("f")</time></dd></div>
+        <div><dt>Ends</dt><dd><time datetime="@eventItem.EndDateTime.ToString("yyyy-MM-ddTHH:mm:ss")">@eventItem.EndDateTime.ToString("f")</time></dd></div>
+        <div><dt>Organizer</dt><dd>@eventItem.Organizer.DisplayName</dd></div>
+        <div><dt>Capacity</dt><dd>@Model.CurrentRegistrationCount registered of @eventItem.Capacity</dd></div>
+        <div><dt>Availability</dt><dd>@Model.RemainingCapacity places remaining</dd></div>
+    </dl>
+    @if (Model.IsRegistered)
+    {
+        <p class="status-message" role="status">You are registered for this event.</p>
+    }
+    else if (Model.CanRegister)
+    {
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form asp-controller="Registrations" asp-action="Register" asp-route-id="@eventItem.Id" method="post">
+                <button class="button-primary" type="submit">Register for event</button>
+            </form>
+        }
+        else
+        {
+            <p><a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Sign in to register</a></p>
+        }
+    }
+    else if (eventItem.Status == EventStatus.Published)
+    {
+        <p role="status">Registration is unavailable because the event has started or reached capacity.</p>
+    }
+</article>
+<p><a asp-action="Index">Back to events</a></p>

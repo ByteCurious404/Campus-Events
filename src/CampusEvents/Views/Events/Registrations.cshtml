@@ -1,0 +1,29 @@
+@model OrganizerRegistrationViewModel
+@{
+    ViewData["Title"] = "Event registrations";
+}
+
+<h1>Registrations: @Model.EventTitle</h1>
+<p>@Model.Participants.Count of @Model.Capacity places currently reserved.</p>
+@if (Model.Participants.Count == 0)
+{
+    <p>No participants are currently registered.</p>
+}
+else
+{
+    <div class="management-list">
+        @foreach (var participant in Model.Participants)
+        {
+            <article class="management-card">
+                <h2>@participant.DisplayName</h2>
+                <p><strong>Email:</strong> @participant.Email</p>
+                <p><strong>Registered:</strong> <time datetime="@participant.RegisteredAt.ToString("yyyy-MM-ddTHH:mm:ss")">@participant.RegisteredAt.ToString("f")</time></p>
+            </article>
+        }
+    </div>
+}
+<p><a asp-controller="Events" asp-action="Manage">Back to My Events</a></p>
+@if (User.IsInRole(RoleNames.Administrator))
+{
+    <p><a asp-controller="Admin" asp-action="Events">Back to Administrator Event Oversight</a></p>
+}

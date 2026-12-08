@@ -1,0 +1,19 @@
+@model CategoryDeleteViewModel
+@{
+    ViewData["Title"] = "Delete category";
+}
+
+<h1>Delete category</h1>
+<p>Delete <strong>@Model.Name</strong>?</p>
+@if (Model.HasEvents)
+{
+    <p role="alert">This category is used by one or more events and cannot be deleted.</p>
+    <p><a asp-action="Index">Return to categories</a></p>
+}
+else
+{
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="form-actions">
+        <button class="button-danger" type="submit">Delete category</button>
+        <a class="button-secondary" asp-action="Index">Cancel</a>
+    </form>
+}

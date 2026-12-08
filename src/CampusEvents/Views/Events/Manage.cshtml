@@ -1,0 +1,67 @@
+@model IReadOnlyList<Event>
+@using CampusEvents.Models
+@using CampusEvents.Security
+@inject TimeProvider Clock
+@{
+    ViewData["Title"] = "My events";
+    var now = Clock.GetLocalNow().DateTime;
+}
+
+<h1>My events</h1>
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <p class="status-message" role="status">@statusMessage</p>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <p class="error-message" role="alert">@errorMessage</p>
+}
+<p><a class="button-primary" asp-action="Create">Create an event</a></p>
+@if (Model.Count == 0)
+{
+    <p>You have not created any events yet.</p>
+}
+else
+{
+    <div class="management-list">
+        @foreach (var eventItem in Model)
+        {
+            <article class="management-card">
+                <h2>@eventItem.Title</h2>
+                <dl class="event-meta">
+                    <div><dt>Category</dt><dd>@eventItem.Category.Name</dd></div>
+                    <div><dt>Status</dt><dd>@eventItem.Status</dd></div>
+                    <div><dt>Starts</dt><dd>@eventItem.StartDateTime.ToString("f")</dd></div>
+                    <div><dt>Capacity</dt><dd>@eventItem.Capacity</dd></div>
+                </dl>
+                <div class="event-actions">
+                    <a class="button-secondary" asp-action="Registrations" asp-route-id="@eventItem.Id">View registrations</a>
+                    @if (eventItem.Status != EventStatus.Cancelled)
+                    {
+                        <a class="button-secondary" asp-action="Edit" asp-route-id="@eventItem.Id">Edit</a>
+                    }
+                    @if (eventItem.Status == EventStatus.Draft && !eventItem.Registrations.Any())
+                    {
+                        <a class="button-secondary" asp-action="Delete" asp-route-id="@eventItem.Id">Delete draft</a>
+                        @if (eventItem.StartDateTime > now)
+                        {
+                            <form asp-action="Publish" asp-route-id="@eventItem.Id" method="post">
+                                <button class="button-primary" type="submit">Publish</button>
+                            </form>
+                        }
+                    }
+                    @if (eventItem.Status == EventStatus.Published && eventItem.StartDateTime > now)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@eventItem.Id" method="post">
+                            <button class="button-danger" type="submit">Cancel event</button>
+                        </form>
+                    }
+                </div>
+                @if (User.IsInRole(RoleNames.Administrator))
+                {
+                    <p><a asp-controller="Admin" asp-action="Events">Administrator Event Oversight</a></p>
+                }
+            </article>
+        }
+    </div>
+}

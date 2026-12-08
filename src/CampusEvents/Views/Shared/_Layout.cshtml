@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Campus Events</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <nav class="site-nav" aria-label="Main navigation">
+            <a class="brand" asp-controller="Events" asp-action="Index">Campus Events</a>
+            <div class="nav-links">
+                <a asp-controller="Events" asp-action="Index">Events</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Participant" asp-action="Index">My account</a>
+                    <a asp-controller="Registrations" asp-action="Mine">My registrations</a>
+                }
+                @if (User.IsInRole(RoleNames.Organizer))
+                {
+                    <a asp-controller="Events" asp-action="Manage">My events</a>
+                }
+                @if (User.IsInRole(RoleNames.Administrator))
+                {
+                    <a asp-controller="Admin" asp-action="Index">Administration</a>
+                }
+            </div>
+            <div class="account-nav">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <span class="signed-in">Signed in as @User.Identity.Name</span>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button class="link-button" type="submit">Sign out</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login">Sign in</a>
+                    <a asp-controller="Account" asp-action="Register">Create account</a>
+                }
+            </div>
+        </nav>
+    </header>
+    <main class="page-shell">
+        @RenderBody()
+    </main>
+    <footer class="site-footer">
+        <p>Campus Events Management System</p>
+        <a asp-controller="Home" asp-action="Privacy">Privacy and data use</a>
+    </footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

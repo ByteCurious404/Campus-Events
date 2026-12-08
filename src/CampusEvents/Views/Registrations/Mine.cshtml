@@ -1,0 +1,40 @@
+@model IReadOnlyList<Registration>
+@using CampusEvents.Models
+@inject TimeProvider Clock
+@{
+    ViewData["Title"] = "My registrations";
+    var now = Clock.GetLocalNow().DateTime;
+}
+
+<h1>My registrations</h1>
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <p class="status-message" role="status">@statusMessage</p>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <p class="error-message" role="alert">@errorMessage</p>
+}
+@if (Model.Count == 0)
+{
+    <p>You do not have any current registrations.</p>
+}
+else
+{
+    <div class="management-list">
+        @foreach (var registration in Model)
+        {
+            <article class="management-card">
+                <h2><a asp-controller="Events" asp-action="Details" asp-route-id="@registration.EventId">@registration.Event.Title</a></h2>
+                <p>@registration.Event.Category.Name · @registration.Event.Location</p>
+                <p><time datetime="@registration.Event.StartDateTime.ToString("yyyy-MM-ddTHH:mm:ss")">@registration.Event.StartDateTime.ToString("f")</time></p>
+                @if (registration.Event.StartDateTime > now)
+                {
+                    <form asp-controller="Registrations" asp-action="Cancel" asp-route-id="@registration.Id" method="post">
+                        <button class="button-danger" type="submit">Cancel registration</button>
+                    </form>
+                }
+            </article>
+        }
+    </div>
+}
