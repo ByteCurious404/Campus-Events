@@ -5,7 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 
 const schema = await readFile(new URL("../netlify/schema.sql", import.meta.url), "utf8");
 
-test("PostgreSQL schema enforces event lifecycle, duplicate, and capacity rules", async (t) => {
+test("PostgreSQL schema enforces category, event lifecycle, duplicate, and capacity rules", async (t) => {
   const database = new PGlite();
   t.after(() => database.close());
   await database.exec(schema);
@@ -24,6 +24,11 @@ test("PostgreSQL schema enforces event lifecycle, duplicate, and capacity rules"
   );
   const category = await database.query("SELECT id FROM categories LIMIT 1");
   const [categoryRow] = category.rows;
+  await assert.rejects(() =>
+    database.query(
+      "INSERT INTO categories(name, normalized_name) VALUES ('Academic duplicate', 'ACADEMIC')",
+    ),
+  );
   const eventResult = await database.query(
     `INSERT INTO events(
        title, description, location, starts_at, ends_at, capacity,
@@ -38,6 +43,9 @@ test("PostgreSQL schema enforces event lifecycle, duplicate, and capacity rules"
     [categoryRow.id, organizerId],
   );
   const eventId = eventResult.rows[0].id;
+  await assert.rejects(() =>
+    database.query("DELETE FROM categories WHERE id = $1", [categoryRow.id]),
+  );
 
   async function attempt(userId, targetEventId = eventId) {
     const result = await database.query(

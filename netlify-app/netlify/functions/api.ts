@@ -4,6 +4,8 @@ import { DateTime } from "luxon";
 import { SignJWT, jwtVerify } from "jose";
 import postgres from "postgres";
 import { z } from "zod";
+import { canViewDraftEvent } from "./authorization.ts";
+import { normalizePage, pageWindow, parsePageSize } from "./pagination.ts";
 
 type User = {
   id: string;
@@ -341,12 +343,8 @@ function eventDto(row: EventRecord): Record<string, unknown> {
 }
 
 function pageSizeFrom(url: URL): number {
-  const value = url.searchParams.get("pageSize");
-  if (!value) {
-    return 10;
-  }
-  const size = Number(value);
-  if (![10, 25, 50].includes(size)) {
+  const size = parsePageSize(url.searchParams.get("pageSize"));
+  if (size === null) {
     fail(400, "Choose a page size of 10, 25, or 50.");
   }
   return size;
@@ -731,9 +729,12 @@ async function route(request: Request): Promise<Response> {
          AND (NOT ${Boolean(categoryId)} OR e.category_id = ${categoryId ?? 0})
     `;
     const totalCount = Number(count.total);
-    const totalPages = Math.ceil(totalCount / pageSize);
-    const requestedPage = Math.max(1, Number(url.searchParams.get("page")) || 1);
-    const currentPage = totalPages === 0 ? 1 : Math.min(requestedPage, totalPages);
+    const pagination = pageWindow(
+      totalCount,
+      pageSize,
+      normalizePage(url.searchParams.get("page")),
+    );
+    const { currentPage, totalPages } = pagination;
     const events = await db()<EventRecord[]>`
       SELECT e.id, e.title, e.description, e.location, e.starts_at, e.ends_at,
              e.capacity, e.status, e.category_id, e.organizer_id,
@@ -750,7 +751,7 @@ async function route(request: Request): Promise<Response> {
        GROUP BY e.id, c.name, u.display_name
        ORDER BY e.starts_at, e.id
        LIMIT ${pageSize}
-      OFFSET ${(currentPage - 1) * pageSize}
+       OFFSET ${pagination.offset}
     `;
     return response({
       events: events.map(eventDto),
@@ -779,10 +780,13 @@ async function route(request: Request): Promise<Response> {
        WHERE e.id = ${id}
        GROUP BY e.id, c.name, u.display_name
     `;
-    if (!event || event.status === "Draft") {
+    if (!event) {
       fail(404, "The event was not found.");
     }
     const user = await currentUser(request);
+    if (event.status === "Draft" && !canViewDraftEvent(user, event.organizer_id)) {
+      fail(404, "The event was not found.");
+    }
     const [registration] = user
       ? await db()`
           SELECT 1 FROM registrations
@@ -829,7 +833,7 @@ async function route(request: Request): Promise<Response> {
     requireRole(user, "Organizer");
     const id = positiveId(segments[1]);
     const [event] = await db()`
-      SELECT id, title, organizer_id FROM events WHERE id = ${id}
+      SELECT id, title, organizer_id, capacity FROM events WHERE id = ${id}
     `;
     if (!event || (event.organizer_id !== user.id && !user.roles.includes("Administrator"))) {
       fail(404, "The event was not found.");
@@ -842,7 +846,10 @@ async function route(request: Request): Promise<Response> {
        WHERE r.event_id = ${id}
        ORDER BY r.created_at, r.id
     `;
-    return response({ event: { id, title: event.title }, registrations });
+    return response({
+      event: { id, title: event.title, capacity: Number(event.capacity) },
+      registrations,
+    });
   }
 
   if (method === "POST" && segments[0] === "events" &&
@@ -918,9 +925,12 @@ async function route(request: Request): Promise<Response> {
     const pageSize = pageSizeFrom(url);
     const [count] = await db()`SELECT count(*)::integer AS total FROM events`;
     const totalCount = Number(count.total);
-    const totalPages = Math.ceil(totalCount / pageSize);
-    const requestedPage = Math.max(1, Number(url.searchParams.get("page")) || 1);
-    const currentPage = totalPages === 0 ? 1 : Math.min(requestedPage, totalPages);
+    const pagination = pageWindow(
+      totalCount,
+      pageSize,
+      normalizePage(url.searchParams.get("page")),
+    );
+    const { currentPage, totalPages } = pagination;
     const events = await db()<EventRecord[]>`
       SELECT e.id, e.title, e.description, e.location, e.starts_at, e.ends_at,
              e.capacity, e.status, e.category_id, e.organizer_id,
@@ -931,9 +941,9 @@ async function route(request: Request): Promise<Response> {
         JOIN app_users u ON u.id = e.organizer_id
         LEFT JOIN registrations r ON r.event_id = e.id
        GROUP BY e.id, c.name, u.display_name
-       ORDER BY e.created_at DESC, e.id DESC
+       ORDER BY e.starts_at, e.id
        LIMIT ${pageSize}
-      OFFSET ${(currentPage - 1) * pageSize}
+      OFFSET ${pagination.offset}
     `;
     return response({
       events: events.map(eventDto),
@@ -941,6 +951,8 @@ async function route(request: Request): Promise<Response> {
       pageSize,
       totalCount,
       totalPages,
+      resultStart: pagination.resultStart,
+      resultEnd: pagination.resultEnd,
     });
   }
 

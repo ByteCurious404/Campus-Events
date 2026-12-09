@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { DateTime } from "luxon";
+import { safeReturnPath } from "./redirect.ts";
 import "./style.css";
 
 type User = {
@@ -67,6 +68,10 @@ async function api<T>(
     headers,
     credentials: "same-origin",
   });
+  if (result.status === 401 && path !== "/login" && path !== "/register") {
+    const requestedPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.location.href = `/login?returnTo=${encodeURIComponent(requestedPath)}`;
+  }
   const text = await result.text();
   let content: ApiResult<T>;
   if (!text) {
@@ -269,6 +274,7 @@ function EventList({
 function AccountForm({ mode }: { mode: "login" | "register" }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const returnTo = new URLSearchParams(window.location.search).get("returnTo");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -278,7 +284,7 @@ function AccountForm({ mode }: { mode: "login" | "register" }) {
     const body = Object.fromEntries(form.entries());
     try {
       await api(`/` + mode, { method: "POST", body: JSON.stringify(body) });
-      window.location.href = "/";
+      window.location.href = safeReturnPath(returnTo, window.location.origin);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The request failed.");
     } finally {
@@ -320,8 +326,8 @@ function AccountForm({ mode }: { mode: "login" | "register" }) {
       </form>
       <p className="muted">
         {mode === "login"
-          ? <>New here? <a href="/register">Create an account</a>.</>
-          : <>Already registered? <a href="/login">Sign in</a>.</>}
+          ? <>New here? <a href={`/register${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`}>Create an account</a>.</>
+          : <>Already registered? <a href={`/login${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`}>Sign in</a>.</>}
       </p>
     </section>
   );
@@ -383,7 +389,11 @@ function EventDetails({
       {data.canRegister && user && (
         <button onClick={register}>Register for this event</button>
       )}
-      {data.canRegister && !user && <LinkButton href="/login">Sign in to register</LinkButton>}
+      {data.canRegister && !user && (
+        <LinkButton href={`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`}>
+          Sign in to register
+        </LinkButton>
+      )}
       {event.status === "Cancelled" && <p className="notice error">This event has been cancelled.</p>}
       {event.status === "Published" && !data.canRegister && !data.isRegistered && (
         <p className="muted">Registration is unavailable or the event is full.</p>
@@ -598,10 +608,16 @@ function EventManagement({
 }
 
 function Roster({ id, zone }: { id: number; zone: string }) {
-  const [result, setResult] = useState<{ event: { title: string }; registrations: { displayName: string; email: string; registeredAt: string }[] } | null>(null);
+  const [result, setResult] = useState<{
+    event: { title: string; capacity: number };
+    registrations: { displayName: string; email: string; registeredAt: string }[];
+  } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    api<{ event: { title: string }; registrations: { displayName: string; email: string; registeredAt: string }[] }>(`/events/${id}/registrations`)
+    api<{
+      event: { title: string; capacity: number };
+      registrations: { displayName: string; email: string; registeredAt: string }[];
+    }>(`/events/${id}/registrations`)
       .then(setResult)
       .catch((reason: Error) => setError(reason.message));
   }, [id]);
@@ -612,6 +628,11 @@ function Roster({ id, zone }: { id: number; zone: string }) {
       {error && <Message error={error} />}
       {result && <>
         <h2>{result.event.title}</h2>
+        <p>
+          {result.registrations.length} registered ·{" "}
+          {result.event.capacity - result.registrations.length} places remaining
+          of {result.event.capacity}
+        </p>
         {result.registrations.length === 0
           ? <p>No participants have registered.</p>
           : <div className="table-scroll"><table>
@@ -675,17 +696,33 @@ function AdminEvents({ zone }: { zone: string }) {
   const [events, setEvents] = useState<CampusEvent[] | null>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [resultStart, setResultStart] = useState(0);
+  const [resultEnd, setResultEnd] = useState(0);
   async function refresh() {
+    setError("");
     try {
-      const result = await api<{ events: CampusEvent[]; totalPages: number }>(`/admin/events?page=${page}&pageSize=10`);
+      const result = await api<{
+        events: CampusEvent[];
+        currentPage: number;
+        totalPages: number;
+        totalCount: number;
+        resultStart: number;
+        resultEnd: number;
+      }>(`/admin/events?page=${page}&pageSize=${pageSize}`);
       setEvents(result.events);
+      setPage(result.currentPage);
       setTotalPages(result.totalPages);
+      setTotalCount(result.totalCount);
+      setResultStart(result.resultStart);
+      setResultEnd(result.resultEnd);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not load events.");
     }
   }
-  useEffect(() => { void refresh(); }, [page]);
+  useEffect(() => { void refresh(); }, [page, pageSize]);
   async function cancel(id: number) {
     if (!window.confirm("Cancel this event?")) return;
     try {
@@ -699,6 +736,24 @@ function AdminEvents({ zone }: { zone: string }) {
     <section>
       <h2>Event oversight</h2>
       <Message error={error} />
+      <label>
+        Events per page
+        <select
+          value={pageSize}
+          onChange={(event) => {
+            setPage(1);
+            setPageSize(Number(event.target.value));
+          }}
+        >
+          {[10, 25, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+        </select>
+      </label>
+      <p className="muted">
+        Showing {resultStart}–{resultEnd} of {totalCount} events
+      </p>
+      {events?.length === 0 && (
+        <p className="empty-state">No events are available for oversight.</p>
+      )}
       <div className="management-list">
         {events?.map((event) => (
           <article className="management-card" key={event.id}>
@@ -710,10 +765,12 @@ function AdminEvents({ zone }: { zone: string }) {
           </article>
         ))}
       </div>
-      {totalPages > 1 && <nav className="pagination" aria-label="Administrator event pages">
+      {events && events.length > 0 && <nav className="pagination" aria-label="Administrator event pages">
+        <button disabled={page <= 1} onClick={() => setPage(1)}>First</button>
         <button disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button>
         <span>Page {page} of {totalPages}</span>
         <button disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>Next</button>
+        <button disabled={page >= totalPages} onClick={() => setPage(totalPages)}>Last</button>
       </nav>}
     </section>
   );

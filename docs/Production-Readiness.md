@@ -24,7 +24,7 @@ This register records decisions that require the institution or deployment opera
 
 ## Selected Netlify deployment
 
-The selected implementation is under `netlify-app/` and uses Netlify Functions with managed PostgreSQL; it does not run the original ASP.NET Core application. The production site is live and public. Promote the initial Administrator only through an authorized database operation after that account registers. Production acceptance remains blocked on that bootstrap, privacy/retention decisions, backup/restore ownership and testing, final hosting cost/region approval, account-flow tests, and live PostgreSQL capacity-concurrency verification.
+The selected implementation is under `netlify-app/` and uses Netlify Functions with managed PostgreSQL; it does not run the original ASP.NET Core application. The production site is live and public, and an Administrator account was previously registered/promoted and verified. If the database is reset, bootstrap the first Administrator only through an authorized database operation after registration. Production acceptance remains blocked on privacy/retention decisions, backup/restore ownership and testing, final hosting cost/region approval, account-flow tests, and live PostgreSQL capacity-concurrency verification. The live catalog has no demonstration events; use synthetic data for capstone recording.
 
 ## Logging and exposure controls
 

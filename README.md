@@ -7,6 +7,7 @@ CEMS includes the original ASP.NET Core MVC/Razor implementation and a Netlify-c
 - `CampusEvents.slnx`: solution file
 - `src/CampusEvents/`: MVC application, Identity, EF Core data model, and SQL Server migrations
 - `tests/CampusEvents.Tests/`: focused xUnit tests using isolated SQLite databases
+- `RTM.MD`: SRS requirement-to-code/test traceability matrix
 - `docs/Project1-Traceability.md`: requirements and verification record
 - `docs/Production-Readiness.md`: deployment and data-protection decisions
 - `docs/Operations-SOP.md`: release procedure
@@ -25,7 +26,37 @@ npm test
 npm run build
 ```
 
-The Netlify production site is live at [campus-events-dsj7.netlify.app](https://campus-events-dsj7.netlify.app). It uses the Neon PostgreSQL project `morning-truth-97691410`; the schema and least-privilege runtime role are configured, and the production Functions variables are protected in Netlify. Deploy Previews remain private. The live catalog currently has no events. Register the first Administrator account and follow the database role-promotion step in `netlify-app/README.md` before using administrator or organizer workflows.
+The Netlify production site is live at [campus-events-dsj7.netlify.app](https://campus-events-dsj7.netlify.app). It uses the Neon PostgreSQL project `morning-truth-97691410`; the schema and least-privilege runtime role are configured, and production Functions variables are protected in Netlify. Deploy Previews remain private. An Administrator account was provisioned during deployment setup; verify that it can sign in before recording. The catalog has no seeded events, so prepare synthetic event data for demonstrations. Do not use real participant data.
+
+## Reproducible clone and verification
+
+Requires Git, the .NET 10 SDK, Node.js 22, and npm:
+
+```powershell
+git clone https://github.com/ByteCurious404/Campus-Events.git
+cd Campus-Events
+dotnet restore CampusEvents.slnx
+dotnet build CampusEvents.slnx --configuration Release
+dotnet test tests\CampusEvents.Tests\CampusEvents.Tests.csproj --configuration Release
+cd netlify-app
+npm ci
+npm test
+npm audit
+npm run build
+```
+
+The .NET solution and Netlify application are separate implementations. These commands verify both; only `netlify-app/` is hosted at the production URL.
+
+## GitHub Actions deployment to Netlify
+
+`.github/workflows/ci.yml` runs CI for pushes and pull requests to `main`. `.github/workflows/cd-netlify.yml` provides a manually confirmed production deployment from `main`. The deployment workflow tests and builds the Netlify app before publishing it.
+
+Before using the CD workflow, add these as protected Actions secrets in a GitHub `production` environment:
+
+- `NETLIFY_AUTH_TOKEN`: a Netlify personal access token. Never commit or paste it into source files.
+- `NETLIFY_SITE_ID`: the Netlify project's Site ID/Project ID.
+
+Then open GitHub **Actions → CEMS CD - Netlify Production → Run workflow**, select `main`, and confirm the production deployment. The existing Netlify Git integration may also publish pushes automatically; coordinate the Netlify auto-publish setting with this manual workflow to avoid duplicate releases.
 
 ## Original ASP.NET Core lesson implementation
 
@@ -78,6 +109,6 @@ Unexpected production failures return neutral responses. Request diagnostics rec
 
 ## Release and deployment
 
-The GitHub Actions CI workflow tests and builds both implementations. The selected Netlify/PostgreSQL route is deployed; see [`netlify-app/README.md`](./netlify-app/README.md) and [`docs/Operations-SOP.md`](./docs/Operations-SOP.md) for administration and operational checks. The first Administrator role must be granted by an authorized database operator after registration.
+The GitHub Actions CI workflow tests and builds both implementations; the separate CD workflow can publish the Netlify/PostgreSQL application after the required GitHub secrets are configured. See [`netlify-app/README.md`](./netlify-app/README.md) and [`docs/Operations-SOP.md`](./docs/Operations-SOP.md) for database administration and operational checks. If the demo database is re-created, bootstrap the first Administrator only through the authorized database-owner procedure in the Netlify app README.
 
-Production acceptance still requires approved privacy/retention and backup/recovery ownership, confirmation of region/cost, first-Administrator provisioning, and live account and concurrent-capacity verification. The original .NET application remains available in `src/CampusEvents/` for the lesson-based SQL Server implementation.
+Production acceptance still requires approved privacy/retention and backup/recovery ownership, confirmation of region/cost, live account-flow testing, and concurrent-capacity verification. The original .NET application remains available in `src/CampusEvents/` for the lesson-based SQL Server implementation.

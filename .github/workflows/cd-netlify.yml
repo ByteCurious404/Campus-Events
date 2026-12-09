@@ -1,0 +1,72 @@
+name: CEMS CD - Netlify Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: Confirm that this run should publish to production
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cems-netlify-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://campus-events-dsj7.netlify.app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: netlify-app/package-lock.json
+
+      - name: Verify deployment secrets are configured
+        shell: bash
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [[ -z "$NETLIFY_AUTH_TOKEN" || -z "$NETLIFY_SITE_ID" ]]; then
+            echo "::error::Configure NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID in the production environment."
+            exit 1
+          fi
+
+      - name: Install Netlify app dependencies
+        working-directory: netlify-app
+        run: npm ci
+
+      - name: Test Netlify app
+        working-directory: netlify-app
+        run: npm test
+
+      - name: Audit Netlify app dependencies
+        working-directory: netlify-app
+        run: npm audit
+
+      - name: Build Netlify app
+        working-directory: netlify-app
+        run: npm run build
+
+      - name: Deploy production site
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: >-
+          npx --yes netlify-cli@27.23.1 deploy
+          --prod
+          --site="$NETLIFY_SITE_ID"
+          --dir=netlify-app/dist
+          --functions=netlify-app/netlify/functions
+          --message="GitHub Actions $GITHUB_SHA"

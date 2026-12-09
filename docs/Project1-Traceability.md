@@ -22,7 +22,7 @@ Do not treat an implementation or SQLite test as proof of production or SQL Serv
 | Unexpected error response, rate limiting, minimal request logging | `Program.cs`, `HomeController` | Implemented; production-host behavior pending |
 | Relational schema and SQL Server migrations | `ApplicationDbContext`, `Migrations/` | Migration generation included; apply only to an authorized Development database |
 | Application time-zone and daylight-saving schedule checks | `ConfiguredTimeProvider`, `ApplicationTimeRules` | DST gap/repeated-time unit test included; institutional policy approval blocked |
-| Cloud deployment, database network, runtime/migration identities, recovery | docs and CI artifact | Blocked: no approved environment or credentials provided |
+| Original .NET cloud deployment, SQL Server network, migration identity, recovery | .NET deployment documentation and CI artifact | Not deployed; the selected Netlify/PostgreSQL adaptation is tracked separately below and in the root [`RTM.MD`](../RTM.MD). |
 
 ## Automated evidence
 
@@ -38,8 +38,8 @@ The test database uses an in-memory SQLite connection per test. It exercises rel
 
 ## Selected Netlify/PostgreSQL deployment path
 
-`netlify-app/` provides a separate React/TypeScript client, Netlify Functions API, and PostgreSQL schema for deployment to Netlify. It preserves the catalog, account, organizer, participant, and administrator workflows. The PostgreSQL `try_register_for_event` function locks the event row before checking capacity and inserting a registration. Automated local tests cover time-zone edge cases and API request protections; live PostgreSQL concurrency verification is still required. This adaptation does not replace the original ASP.NET Core lesson implementation.
+`netlify-app/` provides a separate React/TypeScript client, Netlify Functions API, and PostgreSQL schema for deployment to Netlify. The instructor has accepted this deployment adaptation. It preserves the catalog, account, organizer, participant, and administrator workflows. The PostgreSQL `try_register_for_event` function locks the event row before checking capacity and inserting a registration. Automated local tests cover schema registration rules, time-zone edge cases, API request protections, and—after the current changes—role/pagination decisions. Live PostgreSQL concurrency verification is still required. The deployed adaptation is not the original ASP.NET Core lesson implementation.
 
 ## Acceptance and release decision
 
-The original .NET implementation remains available for lesson work. The selected Netlify/PostgreSQL release is live at `campus-events-dsj7.netlify.app`; the production configuration and public catalog endpoints were smoke-tested. Production acceptance is still **BLOCKED** pending first-Administrator provisioning, privacy/retention and backup/recovery approvals, final region/cost approval, account-flow tests, and live PostgreSQL capacity-concurrency verification.
+The original .NET implementation remains available for lesson work but is not deployed. The selected Netlify/PostgreSQL release is live at [`campus-events-dsj7.netlify.app`](https://campus-events-dsj7.netlify.app); the production configuration and public catalog endpoints were smoke-tested, and one Administrator account was previously provisioned and verified. Production acceptance is still **BLOCKED** pending privacy/retention and backup/recovery approvals, final region/cost approval, account-flow tests, and live PostgreSQL capacity-concurrency verification. See the root [`RTM.MD`](../RTM.MD) for the SRS traceability status.

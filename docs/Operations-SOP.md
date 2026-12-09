@@ -18,11 +18,13 @@ This is a release checklist, not authorization to provision or deploy. Netlify h
 
 ## Release
 
-1. Confirm CI passes the .NET tests/build and the Netlify app tests, dependency audit, and TypeScript/Vite build.
-2. Connect the approved Git repository and branch to the Netlify site; trigger the reviewed commit's deploy. Do not copy secrets into build logs or source files.
-3. Register the institution-approved first Administrator account. As the authorized database operator, grant that account `Administrator`; then use the app to assign Organizer access only to approved accounts.
-4. Smoke-test HTTPS, public event search/filter/details, account registration and login, Organizer ownership and event lifecycle, participant registration/cancellation and capacity, and Administrator category/role/oversight workflows.
-5. Verify expected data persists in PostgreSQL, capacity cannot be exceeded under concurrent requests, and logs contain no credentials, session tokens, or participant roster data.
+1. Confirm the `CEMS CI` GitHub Actions run passes the .NET tests/build and Netlify app tests, dependency audit, and TypeScript/Vite build for the reviewed source commit.
+2. Configure `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` as protected secrets in the GitHub Actions `production` environment. Do not copy either value into source, workflow logs, or chat.
+3. From GitHub Actions, manually run `CEMS CD - Netlify Production` on `main` and confirm the production-deployment input. Verify the successful Netlify deploy URL and record its deploy ID and source commit.
+4. The Netlify Git integration may also publish pushes automatically. Coordinate its auto-publish configuration with the GitHub Actions workflow so two independent releases do not race.
+5. An Administrator account was previously provisioned and verified. Confirm it can still sign in; if the database is reset, register and promote the first Administrator only through the authorized database-owner procedure. Then grant Organizer access only to approved accounts.
+6. Smoke-test HTTPS, public event search/filter/details, account registration and login, Organizer ownership and event lifecycle, participant registration/cancellation and capacity, and Administrator category/role/oversight workflows.
+7. Verify expected data persists in PostgreSQL, capacity cannot be exceeded under concurrent requests, and logs contain no credentials, session tokens, or participant roster data.
 
 ## Closeout and rollback
 
@@ -32,6 +34,6 @@ This is a release checklist, not authorization to provision or deploy. Netlify h
 
 ## Current handoff state
 
-The public production site is https://campus-events-dsj7.netlify.app, connected to the `main` branch of `ByteCurious404/Campus-Events` at commit `267f348`. Deploy Previews remain private. The Neon project `morning-truth-97691410` has the application schema and seeded categories; the dedicated `cems_runtime` role's table, sequence, and registration-function permissions were verified. Netlify production variables `DATABASE_URL`, `CAMPUS_TIME_ZONE`, and `CEMS_SESSION_SECRET` are configured as protected values; never copy their values into source or logs.
+The public production site is https://campus-events-dsj7.netlify.app, connected to the `main` branch of `ByteCurious404/Campus-Events`. Deploy Previews remain private. Record and verify the source commit and Netlify deploy ID for each release. The Neon project `morning-truth-97691410` has the application schema and seeded categories; the dedicated `cems_runtime` role's table, sequence, and registration-function permissions were verified. Netlify production variables `DATABASE_URL`, `CAMPUS_TIME_ZONE`, and `CEMS_SESSION_SECRET` are configured as protected values; never copy their values into source or logs.
 
-Live smoke checks succeeded for `/api/config` (`America/Puerto_Rico`), `/api/categories` (four seeded categories), and `/api/events` (empty catalog, as expected for a new database). The first Administrator account is not yet registered/promoted, and no events exist. Still required before production acceptance: privacy/retention approval, documented database backup/restore ownership and test, final region/cost approval, first-Administrator provisioning, account-flow testing, and live concurrent-capacity verification.
+Live smoke checks succeeded for `/api/config` (`America/Puerto_Rico`), `/api/categories` (four seeded categories), and `/api/events` (empty catalog, as expected for a new database). One Administrator account was registered/promoted and verified; no demonstration events are seeded. Still required before production acceptance: privacy/retention approval, documented database backup/restore ownership and test, final region/cost approval, account-flow testing, and live concurrent-capacity verification.
