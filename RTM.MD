@@ -150,7 +150,7 @@ This matrix is complete as a traceability map, but rows marked pending or partia
 | AC-009 | Controlled user feedback | Implemented; manual failure-path evidence pending. |
 | AC-010 | Automated tests for critical behaviors | Local .NET tests pass 13/13 and Netlify tests pass 10/10; GitHub Actions CI run #3 for commit `0b834c2` succeeded. |
 | AC-011 | Security, usability, accessibility, reliability, compatibility | Partial evidence; complete the manual checks listed above. |
-| AC-012 | Instructor-approved deployment and end-to-end workflows | Commit `0b834c2` is live through the Netlify Git integration; `/api/config`, `/api/categories`, and `/api/events` smoke checks returned 200. GitHub Actions CD has not yet been dispatched. |
+| AC-012 | Instructor-approved deployment and end-to-end workflows | Commit `0b834c2` is live through the Netlify Git integration; `/api/config`, `/api/categories`, and `/api/events` smoke checks returned 200. GitHub Actions CD run #1 stopped at its secret precheck because `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` are not configured in the `production` environment. |
 | AC-013 | Setup, database, test, and deployment documentation | [`README.md`](README.md), [`netlify-app/README.md`](netlify-app/README.md), and [`docs/Operations-SOP.md`](docs/Operations-SOP.md); validate commands from a fresh clone. |
 
 ## Release evidence checklist
@@ -159,7 +159,7 @@ This matrix is complete as a traceability map, but rows marked pending or partia
 - [ ] Re-run verification from a fresh clone to validate documented setup commands.
 - [x] `CEMS CI` GitHub Actions run #3 succeeded for release commit `0b834c2` (https://github.com/ByteCurious404/Campus-Events/actions/runs/48204828862).
 - [x] Netlify Git integration published commit `0b834c2`; the live bundle matches the local production build and all three public API smoke checks returned 200.
-- [ ] Configure `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` as protected GitHub Actions production-environment secrets; manually run and verify the `CEMS CD - Netlify Production` workflow.
+- [ ] Configure `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` as protected GitHub Actions production-environment secrets, then rerun the `CEMS CD - Netlify Production` workflow; run #1 failed before deploying because both values were absent.
 - [ ] Demonstrate UC-001–UC-008 on the deployed Netlify URL using synthetic accounts/events only.
 - [ ] Verify owner-only Draft detail behavior, Admin pagination boundaries/page sizes, remaining-capacity display, and no secret/participant data in logs or source.
 - [ ] Record unresolved partial items honestly; do not claim performance, accessibility, concurrency, or deployed return-to-login behavior without evidence.
