@@ -148,16 +148,17 @@ This matrix is complete as a traceability map, but rows marked pending or partia
 | AC-007 | Administrator role/category/event oversight | Implemented; deployed demo evidence pending. |
 | AC-008 | Relational persistence | Implemented on managed PostgreSQL; verify changes survive refresh and release. |
 | AC-009 | Controlled user feedback | Implemented; manual failure-path evidence pending. |
-| AC-010 | Automated tests for critical behaviors | Local .NET tests pass 13/13 and Netlify tests pass 10/10; capture the successful GitHub Actions run for the release commit. |
+| AC-010 | Automated tests for critical behaviors | Local .NET tests pass 13/13 and Netlify tests pass 10/10; GitHub Actions CI run #3 for commit `0b834c2` succeeded. |
 | AC-011 | Security, usability, accessibility, reliability, compatibility | Partial evidence; complete the manual checks listed above. |
-| AC-012 | Instructor-approved deployment and end-to-end workflows | Netlify production deployment is live and accepted by instructor; redeploy these local changes and record smoke-test evidence for required workflows. |
+| AC-012 | Instructor-approved deployment and end-to-end workflows | Commit `0b834c2` is live through the Netlify Git integration; `/api/config`, `/api/categories`, and `/api/events` smoke checks returned 200. GitHub Actions CD has not yet been dispatched. |
 | AC-013 | Setup, database, test, and deployment documentation | [`README.md`](README.md), [`netlify-app/README.md`](netlify-app/README.md), and [`docs/Operations-SOP.md`](docs/Operations-SOP.md); validate commands from a fresh clone. |
 
 ## Release evidence checklist
 
 - [x] Local verification on 2026-12-08: .NET restore/build and tests 13/13; Netlify dependency install, tests 10/10, build/type-check, and audit (0 vulnerabilities).
 - [ ] Re-run verification from a fresh clone to validate documented setup commands.
-- [ ] Confirm the `CEMS CI` GitHub Actions run succeeds on the release commit after these changes are pushed.
+- [x] `CEMS CI` GitHub Actions run #3 succeeded for release commit `0b834c2` (https://github.com/ByteCurious404/Campus-Events/actions/runs/48204828862).
+- [x] Netlify Git integration published commit `0b834c2`; the live bundle matches the local production build and all three public API smoke checks returned 200.
 - [ ] Configure `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` as protected GitHub Actions production-environment secrets; manually run and verify the `CEMS CD - Netlify Production` workflow.
 - [ ] Demonstrate UC-001–UC-008 on the deployed Netlify URL using synthetic accounts/events only.
 - [ ] Verify owner-only Draft detail behavior, Admin pagination boundaries/page sizes, remaining-capacity display, and no secret/participant data in logs or source.
