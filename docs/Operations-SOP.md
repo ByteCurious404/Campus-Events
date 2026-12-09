@@ -32,4 +32,6 @@ This is a release checklist, not authorization to provision or deploy. Netlify h
 
 ## Current handoff state
 
-The Netlify app and PostgreSQL schema are restored in the repository, but no Netlify site or database has been provisioned or connected. No secrets have been configured. Follow `netlify-app/README.md` after the institution approves the hosting region, time zone, privacy/retention policy, cost, backups, and release operator.
+The public production site is https://campus-events-dsj7.netlify.app, connected to the `main` branch of `ByteCurious404/Campus-Events` at commit `267f348`. Deploy Previews remain private. The Neon project `morning-truth-97691410` has the application schema and seeded categories; the dedicated `cems_runtime` role's table, sequence, and registration-function permissions were verified. Netlify production variables `DATABASE_URL`, `CAMPUS_TIME_ZONE`, and `CEMS_SESSION_SECRET` are configured as protected values; never copy their values into source or logs.
+
+Live smoke checks succeeded for `/api/config` (`America/Puerto_Rico`), `/api/categories` (four seeded categories), and `/api/events` (empty catalog, as expected for a new database). The first Administrator account is not yet registered/promoted, and no events exist. Still required before production acceptance: privacy/retention approval, documented database backup/restore ownership and test, final region/cost approval, first-Administrator provisioning, account-flow testing, and live concurrent-capacity verification.

@@ -42,4 +42,4 @@ The test database uses an in-memory SQLite connection per test. It exercises rel
 
 ## Acceptance and release decision
 
-The original .NET implementation remains available for lesson work. The selected release target is the Netlify/PostgreSQL adaptation. Production acceptance is **BLOCKED** until the managed database and Netlify site are provisioned, privacy/retention, time-zone/DST, database authority, secrets, backup/recovery, region/cost, and release-operator decisions are approved, and live checks are recorded.
+The original .NET implementation remains available for lesson work. The selected Netlify/PostgreSQL release is live at `campus-events-dsj7.netlify.app`; the production configuration and public catalog endpoints were smoke-tested. Production acceptance is still **BLOCKED** pending first-Administrator provisioning, privacy/retention and backup/recovery approvals, final region/cost approval, account-flow tests, and live PostgreSQL capacity-concurrency verification.

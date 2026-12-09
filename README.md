@@ -25,7 +25,7 @@ npm test
 npm run build
 ```
 
-The Netlify site and database are not connected yet; the institution's release approvals and hosted resources are still required.
+The Netlify production site is live at [campus-events-dsj7.netlify.app](https://campus-events-dsj7.netlify.app). It uses the Neon PostgreSQL project `morning-truth-97691410`; the schema and least-privilege runtime role are configured, and the production Functions variables are protected in Netlify. Deploy Previews remain private. The live catalog currently has no events. Register the first Administrator account and follow the database role-promotion step in `netlify-app/README.md` before using administrator or organizer workflows.
 
 ## Original ASP.NET Core lesson implementation
 
@@ -78,6 +78,6 @@ Unexpected production failures return neutral responses. Request diagnostics rec
 
 ## Release and deployment
 
-The GitHub Actions CI workflow tests and builds both implementations. For the selected Netlify/PostgreSQL route, follow [`netlify-app/README.md`](./netlify-app/README.md) and [`docs/Operations-SOP.md`](./docs/Operations-SOP.md). Provision a managed PostgreSQL database, apply the schema with an authorized migration owner, give the Netlify Functions a separate runtime role, and configure the required protected Netlify environment variables. The first Administrator role must be granted by an authorized database operator after registration.
+The GitHub Actions CI workflow tests and builds both implementations. The selected Netlify/PostgreSQL route is deployed; see [`netlify-app/README.md`](./netlify-app/README.md) and [`docs/Operations-SOP.md`](./docs/Operations-SOP.md) for administration and operational checks. The first Administrator role must be granted by an authorized database operator after registration.
 
-The Netlify site and PostgreSQL database have not been provisioned or connected. Deployment still requires the institution's approved time zone, data/privacy and retention policies, region/cost, backup/recovery owner, and release approval. The original .NET application remains available in `src/CampusEvents/` for the lesson-based SQL Server implementation.
+Production acceptance still requires approved privacy/retention and backup/recovery ownership, confirmation of region/cost, first-Administrator provisioning, and live account and concurrent-capacity verification. The original .NET application remains available in `src/CampusEvents/` for the lesson-based SQL Server implementation.
